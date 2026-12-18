@@ -6,12 +6,12 @@ fn create_coord(x: f32, y: f32) = {x: f32, y: f32} {
     return { x, y };
 }
 
-fn get_distance(coord: {x: f32, y: f32}) -> f32 {
+fn get_distance(coord: {x: f32, y: f32}) = f32 {
     return Math::sqrt(coord.x *. coord.x +. coord.y *. coord.y);
 }
 
 // Anonymous Struct fields can be splayed
-fn get_distance_squared(..: {x: f32, y: f32}) -> f32 {
+fn get_distance_squared(..: {x: f32, y: f32}) = f32 {
     return x *. x +. y *. y;
 }
 
@@ -63,7 +63,7 @@ fn create_nest_baz(idx: s32) = Option($nest Foo | Bar) {
         3 => Some(Bar::D),
         4 => Some(Bar::E),
         5 => Some(Bar::F),
-        _ => None,
+        let _ => None,
     };
 }
 
@@ -74,7 +74,7 @@ fn get_nest_foo(baz: @ $nest Foo | Bar) = Option(@Foo) {
     return None;
 }
 
-fn create_nest_baz(idx: s32) = Option($flat Foo | Bar) {
+fn create_flat_baz(idx: s32) = Option($flat Foo | Bar) {
     return match idx {
         0 => Some(Foo::A),
         1 => Some(Foo::B),
@@ -82,12 +82,12 @@ fn create_nest_baz(idx: s32) = Option($flat Foo | Bar) {
         3 => Some(Bar::D),
         4 => Some(Bar::E),
         5 => Some(Bar::F),
-        _ => None,
+        let _ => None,
     };
 }
 
 //TODO: Change syntax for Transform Pointers/References
-fn get_nest_foo(baz: @ $flat Foo | Bar) = Option(@|Foo|) {
+fn get_flat_foo(baz: @ $flat Foo | Bar) = Option(@|Foo|) {
     if baz is Foo {
         return Some(baz@);
     }

@@ -1,0 +1,20 @@
+// You can define a function that accepts arguments and returns a value
+fn ternary(a: s32, b: s32, condition: bool) = s32 {
+    if condition {
+        return a;
+    }
+    return b;
+}
+
+// Recursive functions must be marked with the `rec` keyword
+// A Recursive function is any function that calls itself either directly or indirectly
+rec fn factorial(n: u32) = u32 {
+    if n == 0 {
+        return 1;
+    }
+    return n * factorial(n - 1);
+}
+
+fn main() {
+    
+}

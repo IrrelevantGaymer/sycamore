@@ -1,13 +1,13 @@
 fn main() {
-    // Hickory's basic primitives are integers, floats, bools, chars, and string literals
+    // Sycamore's basic primitives are integers, floats, bools, chars, and string literals
     let int = 420;
     let float = 69.0;
     let bool = true;
     let char = $char "/";
-    // Nevermind the `@` for now. The String values that are stored are actually string slices.
+    // The `@` is an operator which returns a reference to the data left of it.  String literals are unsized, but a String reference or slice is sized and thus can be stored in a binding.  `@` will be discussed more in the Operations, Pointers, and References module.
     let string = "Hello, World!"@;
 
-    // Hickory has the following integer types: s8, s16, s32, s64, s128, sint, u8, u16, u32, u64, u128, and uint
+    // Sycamore has the following integer types: s8, s16, s32, s64, s128, sint, u8, u16, u32, u64, u128, and uint
     // Integer literal values can be marked with appending the integer type
 
     // Signed integer with 8 bits
@@ -39,26 +39,27 @@ fn main() {
     let octal  = 0o0105;      // Octal Literals are supported
     let hex    = 0x45;        // Hex Literals are supported
 
-    // Hickory has the following float types: f32, f64
+    // Sycamore has the following float types: f32, f64
     // Float literal values can be marked with appending the float type
     let float_a = -3.402823466e38f32;
-    let float_b = -1.797693134f64;
+    let float_b = -1.797693134e308f64;
 
     // The digits after the dot OR the digits before the dot (not both before and after) can be omitted
     let no_digits_after =  5.;
     let no_digits_before = .5;
+    let neg_no_digits_before = -.5;
 
-    // Hickory uses a compiler directive to define a character literal as opposed to single-quotes
+    // Sycamore uses a compiler directive to define a character literal as opposed to single-quotes
     let char = $char "x";
 
-    // Hickory supports raw strings with a compiler directive, delimited by a arbitrary number of `#` and a quote
+    // Sycamore supports raw strings with a compiler directive, delimited by a arbitrary number of `#` and a quote
     
     // Escape codes do not work in a raw string
     let string_raw_1 = $string_raw "Escape\nCodes\\with\tBackslash\rdon't\nwork\nhere\n"@;
     let string_raw_2 = $string_raw #"I can now use a single "double-quote" in the string"#@;
     let string_raw_3 = $string_raw ##"I can now use a #"double-quote"# with a #"pound"# in the string"##@;
     
-    // Hickory has a built in c string type, c string values can be built with a compiler directive
+    // Sycamore has a built in c string type, c string values can be built with a compiler directive
     let string_c1 = $string_c "This String will be Null Terminated"@;
     let string_c2: cstr = $string_c "The Type is Explicit instead of Inferred"@;
 

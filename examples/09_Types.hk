@@ -44,7 +44,7 @@ type Enum_Qux_Str enum: @str {
     D = "D"@,
 }
 
-type Enum_Qux_Foo enum: Foo {
+type Enum_Qux_Foo enum: Record_Foo {
     A = Record_Foo { a: 1, b: false },
     B = Record_Foo { a: 2, b: true },
     C = Record_Foo { a: 3, b: false },
@@ -52,7 +52,7 @@ type Enum_Qux_Foo enum: Foo {
     E { a: s32, b: bool } = Record_Foo { a, b },
 }
 
-fn create_foo(a: s32, b: bool) -> Record_Foo {
+fn create_foo(a: s32, b: bool) = Record_Foo {
     return Record_Foo { a, b };
 }
 

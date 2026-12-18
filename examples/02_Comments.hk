@@ -11,6 +11,6 @@
  *  */ comment
  */
 
-pub fn main() {
+fn main() {
     // do nothing
 }

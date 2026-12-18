@@ -1,0 +1,54 @@
+fn main() {
+    let x = 5;
+    
+    // An If, Else If, Else Statement executes specific code based off a condition
+    // No Parenthesis are needed around the condition
+    if x < 7 {
+        print("x is less than 7");
+    } else if x > 12 {
+        print("x is greater than 12");
+    } else {
+        print("x is around 10");
+    }
+
+    // While Loops will repeatedly execute code until a condition is false
+    let mut i = 0;
+    while i < 5 {
+        print("Hi, mom!");
+        i += 1;
+    }
+
+    // For Loops iterate over an Iterator exposing an element
+    for shdw i in 0..<5 {
+        print("Hi, dad!");
+    }
+
+    // `continue` immediately repeats the loop and `break` immediately stops the loop
+    for shdw i in 0..<10 {
+        if i % 2 == 0 {
+            continue;
+        }
+
+        print("Hi, distance relative I forgot the name of!");
+
+        if i == 5 {
+            break;
+        }
+    }
+
+    // Loops will execute code until it encounters a break or a return or some other scope breaking construct
+    let mut shdw i = 0;
+    loop {
+        if i % 2 == 1 {
+            continue;
+        }
+
+        print("Hi, distance relative I definitely remembered the name of!");
+
+        if i == 7 {
+            break;
+        }
+
+        i += 1;
+    }
+}

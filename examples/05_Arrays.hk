@@ -1,0 +1,49 @@
+import Random;
+
+// The main function is marked with a `#panic!` tag telling the compiler that this function can panic.  Function tags will be discussed in further detail in the Function_Tags module.
+#panic! fn main() {
+    // An Array is a collection of values with a statically defined length
+    let x's = [1, 2, 3, 4, 5];
+    // The Array Type can be explicitly defined like `[N]T` where N is the size and T is the inner type
+    let y's: [5]sint = [6, 7, 8, 9, 10];
+    // The size can be inferred
+    let z's: [_]sint = [11, 12, 13, 14, 15];
+    // The inner type can be inferred
+    let w's: [5]_ = [16, 17, 18, 19, 20];
+
+    let i = 2;
+    let j = Random::rand_int();
+
+    // Indexing into an Array behaves differently than in normal programs.  Sycamore has a special type system where functions and operations can ask for compile time guarantees for certain values.  Indexing requires that the index is guaranteed to be less than the length of the array.  This topic will be discussed more in Refinement_Types module.
+    let x_1 = x's[i];
+    // `idx(a)` is equivalent to `[a]`
+    let x_2 = x's.idx(i);
+    
+    let x_3;
+    let x_4;
+    if j < x's.len() {
+        // The if statement tells the compiler that j is less than xs.len() allowing for `x's[j]` to compile.  This will be discussed in the Refinement_Types module, but for now focus on the other methods of indexing.
+        x_3 = x's[j];
+        x_4 = x's.idx(j);
+    } else {
+        // Uncommenting the lines of code below produces an error saying that j last defined at line 9 has not been refined to the following criteria `xs where len() is j<..` and will recommend to wrap the expression in an if statement with a condition `j < xs.len()`
+        // x_3 = x's[j];
+        // x_4 = x's.idx(j);
+    }
+
+    // An array can be indexed into without checks with the UnsafeIndex operator `[]\``.  The UnsafeIndex operator must be wrapped in an #unsafe context.  #unsafe will be discussed in further detail in the Function_Tags module.
+    let y_1 = #unsafe y's[i]`;
+    //`idx\`(a)` is equivalent to `[a]\``
+    let y_2 = #unsafe y's.idx`(i);
+
+    // `get` returns an Option either containing the indexed value or nothing
+    let z_1 = z's.get(j);
+
+    // `at` is a checked index that panics if the index is out of bounds.  This function requires a #panic! context.  #panic! will be discussed in further detail in the Function_Tags module
+    let w_1 = #panic! w's.at(j);
+
+    // Sycamore has a Dynamic Arrays with Capacity types (called a Cry) that are allocated on the stack
+    let mut i's: Cry(_, 5) = [1, 2, 3]!;
+    i's.push(4); // => [1, 2, 3, 4];
+    i's.pop();   // => [1, 2, 3];
+}

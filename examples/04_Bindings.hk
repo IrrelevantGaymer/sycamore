@@ -1,0 +1,18 @@
+fn main() {
+    // Bindings to data can be created
+    let x = 9;
+
+    // Bindings are by default immutable.  To make a binding mutable, the `mut` keyword must be used.
+    let mut y = 5;
+    print("y before = {}", y); // "y before = 5"
+    y *= 2;
+    print("y after = {}", y); // "y after = 10"
+
+    // Bindings can be shadowed but only explicitly with the `shdw` keyword.
+    let shdw x = 6;
+    print("x = {}", x); // => "x = 6";
+
+    // Bindings can have multiple aliases
+    let value alias z = 7;
+    print("value = {}", z); // => "value = 7"
+}
