@@ -1,4 +1,4 @@
-# Planned Features for Hickory
+# Planned Features for Sycamore
 - `defer`
 - Structs and Anonymous Structs
 - match
@@ -53,11 +53,11 @@ fn foo(..: {read: bool, write: bool, create: bool}) = File {
 ```
 The compiler will give an error if splaying causes a name conflict
 
-Because Hickory does not support implicit returns, `{x}` is not ambiguous between an Anonymous Struct and a Scoped Statement returning a value.
+Because Sycamore does not support implicit returns, `{x}` is not ambiguous between an Anonymous Struct and a Scoped Statement returning a value.
 
 ## Match
 
-In a match statement, you can create a binding with `let` or have a discard pattern with `let unused`.  If you want to do bitwise or instead of a pattern guard, wrap the expression in curly braces.  When matching an enum, because we don't have to worry about accidentally creating a Binding, you can forego the `Enum::`
+In a match statement, you can create a binding with `let`.  If you want to do bitwise or instead of a pattern guard, wrap the expression in curly braces.  When matching an enum, because we don't have to worry about accidentally creating a Binding, you can forego the `Enum::`.  `_` and `..` are still used for discards in pattern matching
 
 ```
 match foo {
@@ -73,7 +73,7 @@ match foo {
     G(let m where method() is { f1 is .. }) => ..,
     H(1 | 2) => ..,
     H({1 | 2}) => ..,
-    let unused => ..,
+    let _ => ..,
 }
 ```
 
@@ -124,7 +124,7 @@ There will be `Option(T)` and `Result(T, E)` types, but also sugar to express th
 
 ## References, Lifetimes, and QoL
 
-Pointers in Hickory are already non-null, so the only difference between a Reference and a Pointer is that References are ensured by the compiler to always be valid.  Pointers are a little more powerful in the sense you can do pointer arithmetic and pointer casting, but the tradeoff is dereferencing and doing arithmetic with pointers is unsafe and requires #unsafe contexts and manual safety verification, where as References are for the everyday use and are easier and safer to use.
+Pointers in Sycamore are already non-null, so the only difference between a Reference and a Pointer is that References are ensured by the compiler to always be valid.  Pointers are a little more powerful in the sense you can do pointer arithmetic and pointer casting, but the tradeoff is dereferencing and doing arithmetic with pointers is unsafe and requires #unsafe contexts and manual safety verification, where as References are for the everyday use and are easier and safer to use.
 
 To ensure that references are always valid, references have a compile time lifetime that is checked whenever operating on references.  Lifetime relationships can be explicitly defined in functions and structs guiding the compiler when evaluating lifetimes.
 
@@ -141,7 +141,7 @@ fn bar('a)(a: @'a s32, b: @'a s32) = Foo('a) {
 }
 ```
 
-In Hickory, lifetimes are made to be a lot more convenient than in rust.  For example, there are a couple built in lifetimes to make certain patterns easier:
+In Sycamore, lifetimes are made to be a lot more convenient than in rust.  For example, there are a couple built in lifetimes to make certain patterns easier:
 
 The `'same` lifetime gives all references without a predefined lifetime the same lifetime
 ```
@@ -184,7 +184,7 @@ type Foo('s1, 's2) struct {
 }
 ```
 
-Lifetimes are also automatically generated for functions.  The compiler statically analyzes a Hickory project on a package level.  During one of the stages of compilation, a dependency graph of every function is created and the validation stage works from leaf to root on the dependency graph to evaluate the lifetimes of every function.  In the case of a cycle, we partially evaluate functions with exit branches that do not reference another function in the cycle, then we can fully evaluate the cycle.
+Lifetimes are also automatically generated for functions.  The compiler statically analyzes a Sycamore project on a package level.  During one of the stages of compilation, a dependency graph of every function is created and the validation stage works from leaf to root on the dependency graph to evaluate the lifetimes of every function.  In the case of a cycle, we partially evaluate functions with exit branches that do not reference another function in the cycle, then we can fully evaluate the cycle.
 
 The compiler marks each parameter reference with a unique lifetime and each output reference with a unique lifetime as well.  The compiler will determine lifetime bounds based off the function.  Let's look at an example:
 
@@ -224,13 +224,13 @@ where
     return foo;
 }
 ```
-Now we can use this lifetime definition for bar.  We go through the same process and start with the definition `fn bar('i1, 'i2, 'o1, 'o2)(a: &'i1 mut s32, b: &'i2 mut s32) = Foo('o1, 'o2)`.  The binding foo we can give the lifetime bounds ('i1, 'i2), so then we call baz.  Here we generate two more lifetimes ('a1_1, 'a1_2) such that 'i1 > 'a1_1 and 'i2 > 'a1_2 and we prescribe our shadowed a and b with those lifetimes.  Then we create a new Foo where a has the lifetime of 'a1_2 and b 'a1_1, so our output has the lifetimes ('a1_2, 'a1_1).  We can now insinuate that 'a1_2 > 'o1 and 'a1_1 > 'o2.  We now have the following definition `fn bar('i1, 'i2, 'a1_1, 'a1_2, 'o1, 'o2)(a: @'i1 mut s32, b: @'i2 mut s32) = Foo('o1, 'o2) where 'i1 > 'a1_1, 'i2 > 'a1_2, 'a1_1 > 'o2, 'a1_2 > 'o1`.  We can compress by generating a dependency graph and reducing the graph.  When we have 'a > 'b and 'b > 'c, we can replace them with 'a > 'c, thus shrinking our outputted definition to `fn bar('i1, 'i2, 'a1_1, 'a1_2, 'o1, 'o2)(a: @'i1 mut s32, b: @'i2 mut s32) = Foo('o1, 'o2) where 'i1 > 'o2, 'i2 > 'o1`.
+Now we can use this lifetime definition for bar.  We go through the same process and start with the definition `fn bar('i1, 'i2, 'o1, 'o2)(a: @'i1 mut s32, b: @'i2 mut s32) = Foo('o1, 'o2)`.  The binding foo we can give the lifetime bounds ('i1, 'i2), so then we call baz.  Here we generate two more lifetimes ('a1_1, 'a1_2) such that 'i1 > 'a1_1 and 'i2 > 'a1_2 and we prescribe our shadowed a and b with those lifetimes.  Then we create a new Foo where a has the lifetime of 'a1_2 and b 'a1_1, so our output has the lifetimes ('a1_2, 'a1_1).  We can now insinuate that 'a1_2 > 'o1 and 'a1_1 > 'o2.  We now have the following definition `fn bar('i1, 'i2, 'a1_1, 'a1_2, 'o1, 'o2)(a: @'i1 mut s32, b: @'i2 mut s32) = Foo('o1, 'o2) where 'i1 > 'a1_1, 'i2 > 'a1_2, 'a1_1 > 'o2, 'a1_2 > 'o1`.  We can compress by generating a dependency graph and reducing the graph.  When we have 'a > 'b and 'b > 'c, we can replace them with 'a > 'c, thus shrinking our outputted definition to `fn bar('i1, 'i2, 'a1_1, 'a1_2, 'o1, 'o2)(a: @'i1 mut s32, b: @'i2 mut s32) = Foo('o1, 'o2) where 'i1 > 'o2, 'i2 > 'o1`.
 
 Lifetime Evaluation Data is stored in the same build directory that's used for incremental builds, so we can avoid reevaluation of large branches on the function dependency graph
 
 To prevent invisible breaking API Changes, public functions and public trait functions require explicit lifetime annotations.
 
-# Planned Weird Features for Hickory
+# Planned Weird Features for Sycamore
 
 - Operations and Modifiers
 - binding aliases
@@ -273,6 +273,7 @@ Binary Operations
 Unary Operations
 | Sym | Op    | Fix  |
 +-----+-------+------+
+| -   | neg   | pre  |
 | ~   | not   | pre  |
 | ^   | deref | post |
 | @   | ref   | post |
@@ -302,19 +303,20 @@ A Group Modifier means the operation can only happen between two group types suc
 
 Operations will take on different meanings in a group modifier context:
 
-| Sym | Op                   |
-+-----+----------------------+
-| ++  | concat               |
-| -+  | difference           |
-| *+  | cartesian product    |
-| /+  | zip                  |
-| %   | windows[^3]          |
-| %%  | chunks[^3]           |
-| &   | intersection         |
-| \|  | union                |
-| </> | symmetric difference |
+| Sym  | Op                   |
++------+----------------------+
+| ++   | concat               |
+| -+   | difference           |
+| *+   | cartesian product    |
+| /+   | zip                  |
+| %+   | windows[^3]          |
+| &+   | intersection         |
+| \|+  | union                |
+| </>+ | symmetric difference |
 
 [^3]: Does not act on two group type objects, but instead acts on a group type object and an integer
+
+Note: chunks was once considered for `%%+`, however there are so many different ways to implement chunks (return type is a Cry as to include the remainder?  leave out the remainder?  wouldn't `%%+` be better for remainder than for chunks?)
 
 ### Unsafe Modifier
 An Unsafe Modifier means the operation can only happen in unsafe contexts such as pointer arithmetic.
@@ -438,7 +440,7 @@ Here's a list of primitive refinements:
   - `integer is %% a == b`
   - `integer is %% a != b` *Note: `%% 2 == 1` and `%% 2 != 0` and vice versa are equivalent but this type of refinement reduction only happens when a is 2
 - Array
-  - `array is [T is ..; ..]` *Note: N in [T; N] is also a refinement pattern here and can use integer refinement patterns
+  - `array is [.. is ..] T is ..` *Note: N in `[N]T` is also a refinement pattern here and can use integer refinement patterns
 - Tuple, Struct, Anonymous Struct
   - `tuple is (T1 is .., T2 is .., ..)`
   - `struct is Struct {f1 is .., f2 is .., ..}`
@@ -449,7 +451,7 @@ Here's a list of primitive refinements:
   - `enum is StructVariant {f1 is .., f2 is .., ..}`
   - `enum is Variant1 | Variant2 | ..`
 - Refs
-  - `ref^ is ..` *Note for &T, the refinement pattern type must be T
+  - `ref^ is ..` *Note for @T, the refinement pattern type must be T
 - Methods
   - `value where method(args..) is ..` *Note: all arguments must be const and the refinement pattern type must match the return type
   - `value where method1(args1..).method2(args2..).method3(args3..).. is ..`
@@ -491,7 +493,7 @@ In the case of mutable references, the refinement pattern `i is x` is equivalent
 There's one last superpower at refinement types disposal.  You can have conditional refinements dependent on other parameters and/or the return value.  Conditional refinements can only appear in the output of a refinement transformation.  So normal references can have refinement transformations but the output must be a conditional refinement.  Given a refinement condition, every branch output is checked and categorized between the refinement condition being true and the refinement condition being false, then the refinement context for all values are combined and matched to each refinement condition category and then checked against the refinement transformation.  For example:
 
 ```
-fn is_even(x: &s32) = bool where
+fn is_even(x: @s32) = bool where
     x -> if return is true then is %% 2 == 0 else is %% 2 != 0
 {
     if x %% 2 == 0 {
