@@ -1,9 +1,10 @@
-use std::{ffi::CString, ops::BitOr};
+use std::ops::BitOr;
 
+use rug::{Integer, Rational};
 use strum_macros::{EnumDiscriminants, VariantArray};
 
 pub type Tkn = Token;
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Token {
     Kwrd(Kwrd),
     Lit(Lit),
@@ -11,27 +12,48 @@ pub enum Token {
     BinOp(BinOp),
     Assign(Assign),
 
+    /// (
     OpenParen,
+    /// )
     CloseParen,
+    /// [
     OpenBracket,
+    /// ]
     CloseBracket,
+    /// ]`
+    UnsafeCloseBracket,
+    /// {
     OpenBrace,
+    /// }
     CloseBrace,
 
+    /// :
     Colon,
+    /// ::
     DoubleColon,
+    /// ;
     Semicolon,
+    /// .
     Dot,
+    /// ,
     Comma,
 
     //TODO make reference from src instead of owned
     Ident(String),
+    /// 'label
+    Label(String),
+    /// #tag
+    Tag(String),
+    /// _
+    Discard,
+    /// ..
+    DiscardMany,
     
     Invalid,
 }
 
 pub type Kwrd = Keyword;
-#[derive(Clone, VariantArray)]
+#[derive(Clone, Debug, VariantArray)]
 pub enum Keyword {
     /// fn
     Fn,
@@ -65,24 +87,6 @@ pub enum Keyword {
     Rec,
     /// return
     Return,
-
-    // These are compiiler built in directives and start with a dollar sign
-    /// $chr
-    Char,
-    /// $string_join
-    StringJoin,
-    /// $string_unjoin
-    StringUnjoin,
-    /// $string_raw
-    StringRaw,
-    /// $string_c
-    StringC,
-    /// $iota
-    Iota,
-    /// $iota_set
-    IotaSet,
-    /// $iota_reset
-    IotaReset,
 }
 
 impl Kwrd {
@@ -104,6 +108,31 @@ impl Kwrd {
             Self::Where        => "where",
             Self::Rec          => "rec",
             Self::Return       => "return",
+        }
+    }
+}
+
+pub type CompDir = CompilerDirective;
+pub enum CompilerDirective {
+    /// $chr
+    Char,
+    /// $string_join
+    StringJoin,
+    /// $string_unjoin
+    StringUnjoin,
+    /// $string_raw
+    StringRaw,
+    /// $string_c
+    StringC,
+    /// $iota
+    Iota,
+    /// $iota_set
+    IotaSet,
+}
+
+impl CompDir {
+    pub fn get_key(&self) -> &'static str {
+        match self {
             Self::Char         => "$char",
             Self::StringJoin   => "$string_join",
             Self::StringUnjoin => "$string_unjoin",
@@ -111,26 +140,40 @@ impl Kwrd {
             Self::StringC      => "$string_c",
             Self::Iota         => "$iota",
             Self::IotaSet      => "$iota_set",
-            Self::IotaReset    => "$iota_reset"
         }
     }
 }
 
 pub type Lit = Literal;
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Literal {
-    // TODO: for Int and Float, use types that can store an infinite range for more flexibility and better error messaging
-    Int(isize), 
-    Float(f64), 
+    Int(Integer, IntType), 
+    InvalidInt,
+    Float(Rational, FloatType),
+    InvalidFloat, 
 
     Bool(bool),
-    // TODO: use a string slice
+    // TODO: Instead of storing a String or CString, store an index into a table of strings 
     String(String),
-    CString(CString),
+    CString(String),
+    Char(char),
+    InvalidChar
+}
+
+#[derive(Clone, Debug)]
+pub enum IntType {
+    S8, S16, S32, S64, S128, SInt, 
+    U8, U16, U32, U64, U128, UInt,
+    SignedAmbiguous, UnsignedAmbiguous
+}
+
+#[derive(Clone, Debug)]
+pub enum FloatType {
+    F32, F64, AmbiguousFloat
 }
 
 pub type UnOp = UnaryOperator;
-#[derive(Clone, VariantArray)]
+#[derive(Clone, Debug, VariantArray)]
 pub enum UnaryOperator {
     /// ^
     Deref,
@@ -155,7 +198,7 @@ impl UnOp {
 
 pub type BinOp = BinaryOperator;
 pub type BinOpDiscs = BinaryOperatorDiscriminants;
-#[derive(Clone, EnumDiscriminants)]
+#[derive(Clone, Debug, EnumDiscriminants)]
 #[strum_discriminants(derive(VariantArray))]
 pub enum BinaryOperator {
     /// +
@@ -202,6 +245,18 @@ pub enum BinaryOperator {
     LogicAnd,
     /// ||
     LogicOr,
+
+    /// =>
+    Arrow,
+    
+    /// ..<
+    RangeExclusive,
+    /// ..=
+    RangeInclusive,
+    /// <..<
+    RangeNextExclusive,
+    /// <..=
+    RangeNextInclusive,
 }
 
 impl BinOpDiscs {
@@ -252,45 +307,55 @@ impl BinOpDiscs {
             Self::NotEquals            => "!=",
             Self::LogicAnd             => "&&",
             Self::LogicOr              => "||",
+            Self::Arrow                => "=>",
+            Self::RangeExclusive       => "..<",
+            Self::RangeInclusive       => "..=",
+            Self::RangeNextExclusive   => "<..<",
+            Self::RangeNextInclusive   => "<..=",
         }
     }
 
     pub fn to_op_with_mod(self, op_mod: OpMod) -> BinOp {
         match self {
-            Self::Plus => BinOp::Plus(op_mod),
-            Self::Minus => BinOp::Minus(op_mod),
-            Self::Multiply => BinOp::Multiply(op_mod),
-            Self::Divide => BinOp::Divide(op_mod),
-            Self::Modulo => BinOp::Modulo(op_mod),
-            Self::Remainder => BinOp::Remainder(op_mod),
-            Self::LeftShift => BinOp::LeftShift(op_mod),
-            Self::RightShift => BinOp::RightShift(op_mod),
-            Self::LeftShiftCycle => BinOp::LeftShiftCycle(op_mod),
+            Self::Plus            => BinOp::Plus(op_mod),
+            Self::Minus           => BinOp::Minus(op_mod),
+            Self::Multiply        => BinOp::Multiply(op_mod),
+            Self::Divide          => BinOp::Divide(op_mod),
+            Self::Modulo          => BinOp::Modulo(op_mod),
+            Self::Remainder       => BinOp::Remainder(op_mod),
+            Self::LeftShift       => BinOp::LeftShift(op_mod),
+            Self::RightShift      => BinOp::RightShift(op_mod),
+            Self::LeftShiftCycle  => BinOp::LeftShiftCycle(op_mod),
             Self::RightShiftCycle => BinOp::RightShiftCycle(op_mod),
-            Self::BitwiseAnd => BinOp::BitwiseAnd(op_mod),
-            Self::BitwiseOr => BinOp::BitwiseOr(op_mod),
-            Self::Xor => BinOp::Xor(op_mod),
+            Self::BitwiseAnd      => BinOp::BitwiseAnd(op_mod),
+            Self::BitwiseOr       => BinOp::BitwiseOr(op_mod),
+            Self::Xor             => BinOp::Xor(op_mod),
             _ => panic!()
         }
     }
 
     pub fn to_op_without_mod(self) -> BinOp {
         match self {
-            Self::LessThan => BinOp::LessThan,
-            Self::GreaterThan => BinOp::GreaterThan,
-            Self::LessThanOrEqualTo => BinOp::LessThanOrEqualTo,
+            Self::LessThan             => BinOp::LessThan,
+            Self::GreaterThan          => BinOp::GreaterThan,
+            Self::LessThanOrEqualTo    => BinOp::LessThanOrEqualTo,
             Self::GreaterThanOrEqualTo => BinOp::GreaterThanOrEqualTo,
-            Self::Equals => BinOp::Equals,
-            Self::NotEquals => BinOp::NotEquals,
-            Self::LogicAnd => BinOp::LogicAnd,
-            Self::LogicOr => BinOp::LogicOr,
+            Self::Equals               => BinOp::Equals,
+            Self::NotEquals            => BinOp::NotEquals,
+            Self::LogicAnd             => BinOp::LogicAnd,
+            Self::LogicOr              => BinOp::LogicOr,
+            Self::Arrow                => BinOp::Arrow,
+            Self::RangeExclusive       => BinOp::RangeExclusive,
+            Self::RangeInclusive       => BinOp::RangeInclusive,
+            Self::RangeNextExclusive   => BinOp::RangeNextExclusive,
+            Self::RangeNextInclusive   => BinOp::RangeNextInclusive,
             _ => panic!()
         }
     }
 }
 
 pub type OpMod = OperatorModifier;
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct OperatorModifier(u8);
 
 impl OperatorModifier {
@@ -360,7 +425,7 @@ impl BitOr for OpMod {
 }
 
 pub type OpModKind = OperatorModifierKind;
-#[derive(Clone, VariantArray)]
+#[derive(Clone, Debug, VariantArray)]
 pub enum OperatorModifierKind {
     /// +
     Group, 
@@ -392,7 +457,7 @@ impl OpModKind {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Assign {
     pub op: Option<BinOp>
 }
